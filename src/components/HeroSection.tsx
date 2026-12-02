@@ -1,5 +1,6 @@
 import { useEffect, useState, type FC } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { CampuslandsLogo } from './CampuslandsLogo';
 
 const TARGET_PERCENTAGE = 83;
 
@@ -51,10 +52,9 @@ export const HeroSection: FC = () => {
     >
       {/* Logo protagonista superior */}
       <div className="mb-7 flex justify-center sm:mb-8">
-        <img
-          src="/img/campus-logo.png"
-          alt="Campuslands"
-          className="h-9 w-auto object-contain drop-shadow-[0_0_24px_rgba(108,92,231,0.35)] md:h-11"
+        <CampuslandsLogo
+          size="hero"
+          className="drop-shadow-[0_0_24px_rgba(108,92,231,0.35)]"
         />
       </div>
 

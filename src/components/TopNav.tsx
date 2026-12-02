@@ -1,6 +1,7 @@
 import { useEffect, useRef, type FC } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import type { IntentOption } from '../config/googleForm';
+import { CampuslandsLogo } from './CampuslandsLogo';
 
 interface TopNavProps {
   onSelectIntent: (intent: IntentOption) => void;
@@ -67,11 +68,7 @@ export const TopNav: FC<TopNavProps> = ({ onSelectIntent }) => {
             aria-label="Ir al inicio de Campuslands"
             className="flex items-center rounded-full py-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#9B8CFF]"
           >
-            <img
-              src="/img/campus-logo.png"
-              alt="Campuslands"
-              className="h-6 w-auto object-contain sm:h-7"
-            />
+            <CampuslandsLogo size="nav" />
           </a>
 
           <div className="hidden items-center gap-6 text-sm font-medium text-[#B8BBC8] md:flex">
