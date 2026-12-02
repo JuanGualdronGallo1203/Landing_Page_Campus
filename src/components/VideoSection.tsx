@@ -1,5 +1,6 @@
-import { useEffect, useState, type FC } from 'react';
+import { useEffect, useRef, useState, type FC, type SyntheticEvent } from 'react';
 import { Play } from 'lucide-react';
+import { trackEvent } from '../utils/analytics';
 
 export interface VideoConfig {
   /**
@@ -20,9 +21,12 @@ export const VIDEO_CONFIG: VideoConfig = {
   posterSrc: '',
 };
 
+const VIDEO_TRACKING_TITLE = 'campuslands_promo';
+const VIDEO_PROGRESS_MILESTONES = [25, 50, 75] as const;
+
 type ResolvedVideo =
   | { kind: 'placeholder' }
-  | { kind: 'iframe'; url: string }
+  | { kind: 'iframe'; provider: 'youtube' | 'vimeo'; url: string }
   | { kind: 'html5'; url: string };
 
 export function resolveVideoSource(rawSrc: string): ResolvedVideo {
@@ -38,7 +42,8 @@ export function resolveVideoSource(rawSrc: string): ResolvedVideo {
   if (ytMatch?.[1]) {
     return {
       kind: 'iframe',
-      url: `https://www.youtube.com/embed/${ytMatch[1]}?rel=0&modestbranding=1`,
+      provider: 'youtube',
+      url: `https://www.youtube.com/embed/${ytMatch[1]}?rel=0&modestbranding=1&enablejsapi=1`,
     };
   }
 
@@ -49,7 +54,8 @@ export function resolveVideoSource(rawSrc: string): ResolvedVideo {
   if (vimeoMatch?.[1]) {
     return {
       kind: 'iframe',
-      url: `https://player.vimeo.com/video/${vimeoMatch[1]}`,
+      provider: 'vimeo',
+      url: `https://player.vimeo.com/video/${vimeoMatch[1]}?api=1`,
     };
   }
 
@@ -61,18 +67,150 @@ export const VideoSection: FC = () => {
   const [showSoonBadge, setShowSoonBadge] = useState(false);
   const resolved = resolveVideoSource(VIDEO_CONFIG.videoSrc);
 
+  // Refs de seguimiento para <video> HTML5 e <iframe>
+  const hasStartedRef = useRef(false);
+  const hasCompletedRef = useRef(false);
+  const firedProgressRef = useRef<Set<25 | 50 | 75>>(new Set());
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const iframeClickedRef = useRef(false);
+
   useEffect(() => {
     if (!showSoonBadge) return;
     const timer = window.setTimeout(() => setShowSoonBadge(false), 2500);
     return () => window.clearTimeout(timer);
   }, [showSoonBadge]);
 
+  useEffect(() => {
+    if (resolved.kind !== 'iframe') return;
+
+    const handleWindowBlur = () => {
+      if (
+        !iframeClickedRef.current &&
+        document.activeElement === iframeRef.current
+      ) {
+        iframeClickedRef.current = true;
+        trackEvent('video_play_click', {
+          video_title: VIDEO_TRACKING_TITLE,
+          video_type: 'iframe',
+        });
+      }
+    };
+
+    const handlePlayerMessage = (event: MessageEvent) => {
+      let data: unknown = event.data;
+      if (typeof data === 'string') {
+        try {
+          data = JSON.parse(data);
+        } catch {
+          return;
+        }
+      }
+
+      if (!data || typeof data !== 'object') return;
+      const payload = data as Record<string, unknown>;
+
+      // Eventos de YouTube IFrame API
+      if (
+        resolved.provider === 'youtube' &&
+        (payload.event === 'onStateChange' || payload.event === 'infoDelivery')
+      ) {
+        const state =
+          typeof payload.info === 'number'
+            ? payload.info
+            : typeof payload.info === 'object' && payload.info !== null
+              ? (payload.info as Record<string, unknown>).playerState
+              : undefined;
+
+        if (state === 1 && !hasStartedRef.current) {
+          hasStartedRef.current = true;
+          trackEvent('video_start', { video_title: VIDEO_TRACKING_TITLE });
+        } else if (state === 0 && !hasCompletedRef.current) {
+          hasCompletedRef.current = true;
+          trackEvent('video_complete', { video_title: VIDEO_TRACKING_TITLE });
+        }
+      }
+
+      // Eventos de Vimeo Player API
+      if (resolved.provider === 'vimeo' && typeof payload.event === 'string') {
+        if (payload.event === 'play' && !hasStartedRef.current) {
+          hasStartedRef.current = true;
+          trackEvent('video_start', { video_title: VIDEO_TRACKING_TITLE });
+        } else if (payload.event === 'finish' && !hasCompletedRef.current) {
+          hasCompletedRef.current = true;
+          trackEvent('video_complete', { video_title: VIDEO_TRACKING_TITLE });
+        }
+      }
+    };
+
+    window.addEventListener('blur', handleWindowBlur);
+    window.addEventListener('message', handlePlayerMessage);
+    return () => {
+      window.removeEventListener('blur', handleWindowBlur);
+      window.removeEventListener('message', handlePlayerMessage);
+    };
+  }, [resolved]);
+
+  const handleIframeLoad = () => {
+    if (resolved.kind !== 'iframe') return;
+    const targetWindow = iframeRef.current?.contentWindow;
+    if (!targetWindow) return;
+
+    if (resolved.provider === 'youtube') {
+      targetWindow.postMessage(
+        JSON.stringify({ event: 'listening' }),
+        '*'
+      );
+    } else if (resolved.provider === 'vimeo') {
+      targetWindow.postMessage(
+        JSON.stringify({ method: 'addEventListener', value: 'play' }),
+        '*'
+      );
+      targetWindow.postMessage(
+        JSON.stringify({ method: 'addEventListener', value: 'finish' }),
+        '*'
+      );
+    }
+  };
+
+  const handleHtml5Play = () => {
+    if (hasStartedRef.current) return;
+    hasStartedRef.current = true;
+    trackEvent('video_start', { video_title: VIDEO_TRACKING_TITLE });
+  };
+
+  const handleHtml5TimeUpdate = (event: SyntheticEvent<HTMLVideoElement>) => {
+    const video = event.currentTarget;
+    if (!Number.isFinite(video.duration) || video.duration <= 0) return;
+
+    const percent = (video.currentTime / video.duration) * 100;
+    for (const milestone of VIDEO_PROGRESS_MILESTONES) {
+      if (percent >= milestone && !firedProgressRef.current.has(milestone)) {
+        firedProgressRef.current.add(milestone);
+        trackEvent('video_progress', { video_percent: milestone });
+      }
+    }
+  };
+
+  const handleHtml5Ended = () => {
+    trackEvent('video_complete', { video_title: VIDEO_TRACKING_TITLE });
+  };
+
+  const handlePlaceholderPlayClick = () => {
+    setShowSoonBadge(true);
+    trackEvent('video_play_click', {
+      video_title: VIDEO_TRACKING_TITLE,
+      video_type: 'placeholder',
+    });
+  };
+
   if (resolved.kind === 'iframe') {
     return (
       <div className="aspect-video w-full overflow-hidden rounded-xl border border-white/15 bg-[#13141A] shadow-lg">
         <iframe
+          ref={iframeRef}
           src={resolved.url}
           title={VIDEO_CONFIG.title}
+          onLoad={handleIframeLoad}
           className="h-full w-full"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen
@@ -90,6 +228,9 @@ export const VideoSection: FC = () => {
           controls
           playsInline
           preload="metadata"
+          onPlay={handleHtml5Play}
+          onTimeUpdate={handleHtml5TimeUpdate}
+          onEnded={handleHtml5Ended}
           className="h-full w-full object-cover"
         >
           Tu navegador no soporta la reproducción de video HTML5.
@@ -132,7 +273,7 @@ export const VideoSection: FC = () => {
           />
           <button
             type="button"
-            onClick={() => setShowSoonBadge(true)}
+            onClick={handlePlaceholderPlayClick}
             aria-label="Reproducir video informativo"
             className="relative flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-tr from-[#6344F5] to-[#7B6DF6] text-white shadow-[0_0_32px_rgba(108,92,231,0.75)] transition-transform duration-200 hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 sm:h-16 sm:w-16"
           >

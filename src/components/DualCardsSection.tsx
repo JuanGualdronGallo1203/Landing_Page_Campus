@@ -1,6 +1,7 @@
 import type { FC, MouseEvent } from 'react';
 import { ArrowRight, Award, ShieldCheck, Sparkles, Terminal } from 'lucide-react';
 import type { IntentOption } from '../config/googleForm';
+import { trackEvent } from '../utils/analytics';
 import { Reveal } from './Reveal';
 import { VideoSection } from './VideoSection';
 
@@ -77,7 +78,13 @@ export const DualCardsSection: FC<DualCardsSectionProps> = ({
               </div>
               <button
                 type="button"
-                onClick={() => onSelectIntent('Formarme')}
+                onClick={() => {
+                  trackEvent('cta_click', {
+                    cta_label: 'Quiero formarme',
+                    cta_location: 'hero_card',
+                  });
+                  onSelectIntent('Formarme');
+                }}
                 className="cta-magnetic group/btn flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#6344F5] to-[#6C5CE7] px-6 py-3.5 text-base font-bold text-white shadow-[0_8px_28px_-6px_rgba(108,92,231,0.7)] transition-all duration-200 hover:-translate-y-0.5 hover:from-[#7055F8] hover:to-[#7B6DF6] hover:shadow-[0_14px_34px_-4px_rgba(123,109,246,0.85)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#9B8CFF]"
               >
                 <span>Quiero formarme</span>
@@ -156,7 +163,13 @@ export const DualCardsSection: FC<DualCardsSectionProps> = ({
             <div className="relative z-10 mt-auto pt-2">
               <button
                 type="button"
-                onClick={() => onSelectIntent('Referir')}
+                onClick={() => {
+                  trackEvent('cta_click', {
+                    cta_label: 'Quiero ser embajador',
+                    cta_location: 'hero_card',
+                  });
+                  onSelectIntent('Referir');
+                }}
                 className="cta-magnetic group/btn flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#6344F5] to-[#6C5CE7] px-6 py-3.5 text-base font-bold text-white shadow-[0_8px_28px_-6px_rgba(108,92,231,0.7)] transition-all duration-200 hover:-translate-y-0.5 hover:from-[#7055F8] hover:to-[#7B6DF6] hover:shadow-[0_14px_34px_-4px_rgba(123,109,246,0.85)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#9B8CFF]"
               >
                 <span>Quiero ser embajador</span>

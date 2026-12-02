@@ -18,6 +18,7 @@ import {
   type CityOption,
   type IntentOption,
 } from '../config/googleForm';
+import { trackEvent } from '../utils/analytics';
 import { PrivacyModal } from './PrivacyModal';
 import { Reveal } from './Reveal';
 
@@ -136,6 +137,11 @@ export const LeadFormSection: FC<LeadFormSectionProps> = ({
         email,
         city,
         dataConsent,
+      });
+
+      trackEvent('generate_lead', {
+        intent: selectedIntent,
+        city,
       });
 
       setSubmittedRecord({

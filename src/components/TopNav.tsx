@@ -1,6 +1,7 @@
 import { useEffect, useRef, type FC } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import type { IntentOption } from '../config/googleForm';
+import { trackEvent } from '../utils/analytics';
 import { CampuslandsLogo } from './CampuslandsLogo';
 
 interface TopNavProps {
@@ -94,7 +95,13 @@ export const TopNav: FC<TopNavProps> = ({ onSelectIntent }) => {
 
           <button
             type="button"
-            onClick={() => onSelectIntent('Formarme')}
+            onClick={() => {
+              trackEvent('cta_click', {
+                cta_label: 'Empezar ahora',
+                cta_location: 'navbar',
+              });
+              onSelectIntent('Formarme');
+            }}
             className="cta-magnetic group inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#6344F5] to-[#6C5CE7] px-3.5 py-1.5 text-xs font-bold text-white shadow-[0_4px_18px_-2px_rgba(108,92,231,0.75)] transition-all duration-200 hover:from-[#7055F8] hover:to-[#7B6DF6] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#9B8CFF] sm:px-4 sm:py-2 sm:text-sm"
           >
             <span>Empezar ahora</span>

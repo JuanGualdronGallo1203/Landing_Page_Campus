@@ -1,6 +1,7 @@
 import type { FC } from 'react';
 import { ArrowRight } from 'lucide-react';
 import type { IntentOption } from '../config/googleForm';
+import { trackEvent } from '../utils/analytics';
 import { Reveal } from './Reveal';
 
 interface FooterCtaSectionProps {
@@ -36,7 +37,13 @@ export const FooterCtaSection: FC<FooterCtaSectionProps> = ({
             <div className="mt-8 flex flex-col items-center justify-center gap-3.5 sm:flex-row sm:gap-4">
               <button
                 type="button"
-                onClick={() => onSelectIntent('Formarme')}
+                onClick={() => {
+                  trackEvent('cta_click', {
+                    cta_label: 'Quiero formarme',
+                    cta_location: 'footer',
+                  });
+                  onSelectIntent('Formarme');
+                }}
                 className="cta-magnetic group flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#6344F5] to-[#6C5CE7] px-8 py-3.5 text-base font-bold text-white shadow-[0_8px_28px_-6px_rgba(108,92,231,0.7)] transition-all duration-200 hover:-translate-y-0.5 hover:from-[#7055F8] hover:to-[#7B6DF6] hover:shadow-[0_14px_34px_-4px_rgba(123,109,246,0.85)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#9B8CFF] sm:w-auto sm:min-w-[210px]"
               >
                 <span>Quiero formarme</span>
@@ -45,7 +52,13 @@ export const FooterCtaSection: FC<FooterCtaSectionProps> = ({
 
               <button
                 type="button"
-                onClick={() => onSelectIntent('Referir')}
+                onClick={() => {
+                  trackEvent('cta_click', {
+                    cta_label: 'Quiero referir',
+                    cta_location: 'footer',
+                  });
+                  onSelectIntent('Referir');
+                }}
                 className="group flex w-full items-center justify-center gap-2 rounded-xl bg-white px-8 py-3.5 text-base font-bold text-slate-900 shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-white sm:w-auto sm:min-w-[210px]"
               >
                 <span>Quiero referir</span>
