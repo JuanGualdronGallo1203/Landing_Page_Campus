@@ -16,7 +16,7 @@ export interface VideoConfig {
 }
 
 export const VIDEO_CONFIG: VideoConfig = {
-  videoSrc: '',
+  videoSrc: '/img/video/0604_100mb.mp4',
   title: 'Conoce cómo funciona Campuslands',
   posterSrc: '',
 };
