@@ -5,6 +5,7 @@ import { HeroSection } from './components/HeroSection';
 import { LeadFormSection } from './components/LeadFormSection';
 import { ResultsSection } from './components/ResultsSection';
 import { SpaceBackground } from './components/SpaceBackground';
+import { TopNav } from './components/TopNav';
 import type { IntentOption } from './config/googleForm';
 
 export function App() {
@@ -22,6 +23,7 @@ export function App() {
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-[#13141A] text-white">
       <SpaceBackground />
+      <TopNav onSelectIntent={handleSelectIntent} />
 
       <main className="relative z-10">
         <HeroSection />
