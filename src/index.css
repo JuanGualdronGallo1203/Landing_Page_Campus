@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    overflow-x: hidden;
+    background-color: #13141a;
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: #13141a;
+    color: #ffffff;
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float,
+  .animate-float-delayed,
+  .animate-twinkle,
+  .animate-shimmer,
+  .animate-pulse-ring {
+    animation: none !important;
+  }
+}
